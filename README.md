@@ -14,7 +14,13 @@ MesetaBurst は PSO2 ニュージェネシスの PSE バーストごとの収入
 | 自動保存 | [EXE と同じ場所の data](source/Meter/PortablePaths.cs) に [設定](source/Meter/Program.cs)（settings.json）、[履歴](source/Storage/SessionStore.cs)（sessions.sqlite3）、[日別診断](source/Meter/SupportLog.cs)（Support 内の TXT、[残差・報酬](source/WindowsInput/LargeResidualLog.cs)と[ブースト](source/Meter/BoostLog.cs)の TSV）を保存します。[定期バックアップ](source/Storage/Periodic.cs)は Backups 内です。 |
 | 明示操作 | [バックアップ・復元・履歴出力](source/Meter/DataControls.cs)、[共有用 JSON](source/Meter/SessionExport.cs)、[診断 TXT](source/Meter/SupportLog.cs)の保存先を指定できます。共有前に備考などの内容を確認してください。[設定の公式サイトボタン](source/Meter/Program.cs)をクリックまたはキーボードで実行したときだけ、既定のブラウザーで[公式トップ](https://meseta-burst-nemu.bluishgate.chatgpt.site/)を開きます。 |
 
-通常計測の本体コードでは、ゲーム画面をファイルに保存する処理、ゲームのプロセスメモリーを読み書きする処理、計測データを外部に送信する処理を確認していません。OS やランタイムの動作、通信の実測はこの確認に含みません。
+**MesetaBurstは以下の処理を行いません。**
+
+- ゲーム画面の録画・画像ファイルへの保存
+- ゲーム本体のプロセスメモリの読み書き
+- ゲーム画面・計測結果・設定の外部送信
+
+これらは、本ツールのソースコードに基づく説明です。
 
 ## 自己ビルド
 
