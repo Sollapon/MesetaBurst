@@ -18,20 +18,69 @@ MesetaBurst は PSO2 ニュージェネシスの PSE バーストごとの収入
 
 ## 自己ビルド
 
-製品のNuGetロックは [Meter](source/Meter/packages.lock.json) と [Storage](source/Storage/packages.lock.json) の2点です。Core に直接のパッケージ参照やロックはありません。[global.json](source/global.json) は SDK 10.0.404 の指定です。
+通常版を使うだけなら、SDK のインストールもビルドも不要です。
 
-Windows 11 x64、通常権限、[.NET SDK](https://dotnet.microsoft.com/download/dotnet/10.0) 10.0.404 を使用します。書込み可能な新しい場所に展開し、直下から PowerShell で実行します。初回の依存取得には [NuGet.org](https://www.nuget.org/) への接続が必要です。
+| 目的 | Windows x64 用 .NET SDK |
+|---|---|
+| 自分でビルドして使う | 10.0.404 以降の同じ 10.0.4xx 系の正式版。10.0.405 だけでもビルドできます。 |
+| 配布版との一致を検証する | 10.0.404 固定。ほかの版で発行したファイルは完全一致の判定に使いません。 |
+
+[global.json](source/global.json) は 10.0.404 を優先し、見つからない場合は同じ 10.0.4xx 系の新しい正式版のうち、インストール済みの最新版を選びます。404 と 405 が両方あれば 404 です。10.0.403 以前、別の機能帯、プレビュー版は対象外です。
+
+### 準備
+
+1. Windows 11 x64 で [Microsoft の .NET 10 ダウンロードページ](https://dotnet.microsoft.com/ja-jp/download/dotnet/10.0) を開き、上表の **SDK** の Windows x64 インストーラーを実行します。ランタイムだけではビルドできません。
+2. このリリースの添付ファイル `MesetaBurst_0.9.0-beta_source.zip` を取得し、`SHA256_0.9.0-beta.txt` の同名の行と SHA-256 を照合します。GitHub が自動生成する「Source code (zip)」にはこの照合値を使えません。
+3. ZIP を書き込み可能な新しいフォルダーにすべて展開します。`README.md` と `source` が並ぶフォルダーを開き、アドレスバーに `powershell.exe -NoProfile` と入力して Enter を押します。Windows 標準の PowerShell で実行できます。管理者起動や実行ポリシーの変更は不要です。
+4. 以下の **どちらか一方** のコードをまとめて貼り付けます。初回の依存関係の復元には [NuGet.org](https://www.nuget.org/) への接続が必要です。
+
+### 自分でビルドして使う
 
 ```powershell
-Set-Location .\source
-dotnet --version
-dotnet restore .\Meter\Meter.csproj --locked-mode --source https://api.nuget.org/v3/index.json --no-http-cache -p:NuGetAudit=true
-if ($LASTEXITCODE -ne 0) { throw '依存の復元に失敗しました' }
-dotnet msbuild .\Build.proj -m:1 -p:UseSharedCompilation=false
-if ($LASTEXITCODE -ne 0) { throw '発行に失敗しました' }
+& {
+    $ErrorActionPreference = 'Stop'
+    Set-Location -LiteralPath .\source
+    $sdk = dotnet --version
+    if ($LASTEXITCODE -ne 0 -or !$sdk) { throw '対応する .NET SDK を確認してください。' }
+    "使用する SDK  $sdk"
+    dotnet restore .\Meter\Meter.csproj --locked-mode --source https://api.nuget.org/v3/index.json --no-http-cache -p:NuGetAudit=true
+    if ($LASTEXITCODE -ne 0) { throw '依存関係の復元に失敗しました。' }
+    dotnet msbuild .\Build.proj -m:1 -p:UseSharedCompilation=false
+    if ($LASTEXITCODE -ne 0) { throw 'ビルドに失敗しました。' }
+}
 ```
 
-[ビルド処理](source/Build.proj)は Release、win-x64、自己完結型で発行し、毎回 `artifacts` 内に新しいフォルダーを作ります。成功時に表示される `MesetaBurst` フォルダーの `MesetaBurst.exe` を起動します。同じ場所の `bin` と空の `data` も必要です。通常版の `bin/CHANGELOG.txt` は梱包時に追加する更新履歴です。自己ビルドでは生成されません。
+成功時に表示される「起動先」の `MesetaBurst.exe` を開きます。同じ場所の `bin` と `data` も必要です。[ビルド処理](source/Build.proj) は Release、win-x64、自己完結型で発行し、毎回 `artifacts` 内に新しいフォルダーを作ります。
+
+### 配布版との一致を検証する
+
+10.0.404 を追加でインストールできます。準備手順の新しい展開先で、次のコードを使います。選択された SDK が 10.0.404 以外なら、依存関係を復元する前に停止します。
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    Set-Location -LiteralPath .\source
+    $sdk = dotnet --version
+    if ($LASTEXITCODE -ne 0 -or $sdk -cne '10.0.404') { throw '配布版の照合には .NET SDK 10.0.404 が必要です。' }
+    "照合用 SDK  $sdk"
+    $previous = $env:NUGET_PACKAGES
+    try {
+        $env:NUGET_PACKAGES = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+        dotnet restore .\Meter\Meter.csproj --locked-mode --source https://api.nuget.org/v3/index.json --no-http-cache -p:NuGetAudit=true
+        if ($LASTEXITCODE -ne 0) { throw '依存関係の復元に失敗しました。' }
+        dotnet msbuild .\Build.proj -m:1 -p:UseSharedCompilation=false
+        if ($LASTEXITCODE -ne 0) { throw 'ビルドに失敗しました。' }
+    } finally {
+        $env:NUGET_PACKAGES = $previous
+    }
+}
+```
+
+[公式サイトの通常版](https://meseta-burst-nemu.bluishgate.chatgpt.site/download/) も ZIP の SHA-256 を照合し、別の新しいフォルダーに展開します。**どちらも起動する前に**、各 `MesetaBurst.exe` のあるフォルダーを基準に比較します。
+
+- 両方に空の `data` があることを確認します。通常版だけに梱包される更新履歴 `bin/CHANGELOG.txt` を区別し、残りの全 414 ファイルについて相対パスと SHA-256 を照合します。
+- SDK が同じでも、ビルド環境によって生成ファイルに差が出る場合があります。相違があれば個別に確認し、差のあるファイルを一律に除外しないでください。
+- 依存関係のロックは [Meter](source/Meter/packages.lock.json) と [Storage](source/Storage/packages.lock.json) の 2 点です。Core に直接のパッケージ参照やロックファイルはありません。どちらの手順でもロックの更新は行いません。
 
 ## 利用条件と開発方法
 
