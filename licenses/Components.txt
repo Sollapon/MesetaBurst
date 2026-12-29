@@ -1,0 +1,54 @@
+﻿MesetaBurst 0.9.0 β（0.9.0.0） / win-x64
+第三者部品と利用条件
+
+ソースから自己完結型で発行すると、次のランタイムとライブラリが
+組み込まれます。各部品にはそれぞれの条件が適用されます。
+MesetaBurst の独自ライセンスは、第三者が許諾する権利を制限しません。
+
+■ .NET Runtime、Windows Desktop Runtime、AppHost 10.0.15
+  Microsoft.Data.Sqlite、Microsoft.Data.Sqlite.Core 10.0.15
+
+  © Microsoft Corporation. All rights reserved.
+  Copyright (c) .NET Foundation and Contributors
+  MIT の本文と関連ライセンスの表示
+  DotNet-LICENSE.txt / WindowsDesktop-LICENSE.txt
+  THIRD-PARTY-NOTICES.TXT / WindowsDesktop-NOTICES.txt
+
+  Windows 版の次のファイルには個別の条件が適用されます。
+  使用前に各条件を確認し、同意した場合に限り使用してください。
+  https://github.com/dotnet/core/blob/main/license-information-windows.md
+
+  Microsoft .NET Library License
+  coreclr.dll
+  Microsoft.DiaSymReader.Native.amd64.dll
+  PresentationNative_cor3.dll
+  vcruntime140_cor3.dll
+  wpfgfx_cor3.dll
+  https://dotnet.microsoft.com/en-us/dotnet_library_license.htm
+
+  Microsoft Windows SDK License
+  D3DCompiler_47_cor3.dll
+  https://learn.microsoft.com/en-us/legal/windows-sdk/license
+
+■ SQLitePCLRaw 2.1.13
+
+  SQLitePCLRaw.bundle_e_sqlite3 / SQLitePCLRaw.core
+  SQLitePCLRaw.provider.e_sqlite3 / SQLitePCLRaw.lib.e_sqlite3
+  Copyright 2014-2024 SourceGear, LLC
+  Apache License 2.0 の本文は Apache-2.0.txt に収録しています。
+
+  e_sqlite3.dll 内の SQLite エンジンは 3.53.3 です。
+  SQLite 本体はパブリックドメインとして提供されています。
+  https://sqlite.org/copyright.html
+
+■ アイコン
+
+  時給と時計には Lucide の chart-no-axes-combined と clock を
+  もとにした図案を使用しています。閉じる、最小化などの単純な
+  記号と共通する図案についても、次の表示を掲載します。
+  Lucide / ISC License
+  Copyright (c) 2026 Lucide Icons and Contributors
+  Feather 由来の clock など / MIT License
+  Copyright (c) 2013-present Cole Bemis
+  両ライセンスの本文は Lucide-LICENSE.txt に収録しています。
+  https://lucide.dev/license

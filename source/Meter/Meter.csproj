@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>MesetaBurst</Product><Description>メセタバースト (MB)</Description>
+    <AssemblyName>MesetaBurst</AssemblyName>
+    <ApplicationIcon>Icons/app.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.9.0.0</Version>
+    <Copyright>Copyright © 2026 ねむりねこ</Copyright>
+    <DebugType>embedded</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Storage/Storage.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../WindowsInput/ActionLogTail.cs" Link="ActionLogTail.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../WindowsInput/ActionLogMonitor.cs" Link="ActionLogMonitor.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../WgcCheck/WgcReadback.cs"/><Compile Include="../WgcCheck/CapturePixels.cs"/><Compile Include="../WgcCheck/NativeWindow.cs"/><Compile Include="../WgcCheck/NgsWindowSelection.cs"/></ItemGroup>
+<ItemGroup>
+  <Resource Include="Icons/alert.png" />
+  <Resource Include="Icons/app.png" />
+  <Resource Include="Icons/clock.png" />
+  <Resource Include="Icons/close.png" />
+  <Resource Include="Icons/duty.png" />
+  <Resource Include="Icons/eye-off.png" />
+  <Resource Include="Icons/eye.png" />
+  <Resource Include="Icons/help.png" />
+  <Resource Include="Icons/hour.png" />
+  <Resource Include="Icons/idle.png" />
+  <Resource Include="Icons/log-warning.png" />
+  <Resource Include="Icons/meseta.png" />
+  <Resource Include="Icons/meseta_boost.png" />
+  <Resource Include="Icons/meseta_boost_tab_normal.png" />
+  <Resource Include="Icons/meseta_boost_tab_warning.png" />
+  <Resource Include="Icons/minus.png" />
+  <Resource Include="Icons/ok.png" />
+  <Resource Include="Icons/pencil.png" />
+  <Resource Include="Icons/pin.png" />
+  <Resource Include="Icons/pse-warning.png" />
+  <Resource Include="Icons/rare_boost.png" />
+  <Resource Include="Icons/rare_boost_tab_normal.png" />
+  <Resource Include="Icons/rare_boost_tab_warning.png" />
+  <Resource Include="Icons/square.png" />
+</ItemGroup>
+<ItemGroup><Compile Include="../WindowsInput/LargeResidualLog.cs" /></ItemGroup>
+  <!-- The packager puts this regular .NET apphost at the root and its managed entry point in bin. -->
+  <Target Name="CreateDistributionHost" AfterTargets="Publish" Condition="'$(CompactLayout)' == 'true'">
+    <Error Condition="'$(RuntimeIdentifier)' != 'win-x64' or '$(SelfContained)' != 'true' or '$(PublishSingleFile)' == 'true'" Text="CompactLayout requires a Windows x64 self-contained folder publish." />
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(PublishDir)$(AssemblyName).exe"
+                   AppBinaryName="bin/$(AssemblyName)$(TargetExt)"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                   WindowsGraphicalUserInterface="true"
+                   DotNetSearchLocations="AppLocal" />
+  </Target>
+<ItemGroup><Compile Include="../WindowsInput/RewardTail.cs"/></ItemGroup></Project>
+

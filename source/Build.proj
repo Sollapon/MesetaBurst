@@ -1,0 +1,27 @@
+<Project DefaultTargets="Portable">
+  <PropertyGroup>
+    <Root>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</Root>
+    <Out>$(Root)artifacts/$([System.Guid]::NewGuid().ToString('N'))</Out>
+    <Stage>$(Out)/publish/</Stage>
+    <App>$(Out)/MesetaBurst</App>
+  </PropertyGroup>
+  <Target Name="Portable">
+    <Error Condition="!Exists('Core/GaugeReader.cs') Or !Exists('Core/RefinedNotice.cs') Or !Exists('Core/RefinedGauge.cs')"
+           Text="構造判定のソースが不足しています。" />
+    <Error Condition="Exists('$(Root)CaptureProbe_v1.7_source.zip') Or Exists('$(Root)data/templates.txt')" Text="旧認識資源を含む作業先では発行できません。" />
+    <Error Condition="Exists('$(Out)')" Text="出力先が既に存在します。" />
+    <MSBuild Projects="Meter/Meter.csproj" Targets="Publish"
+      Properties="Configuration=Release;RestoreLockedMode=true;CompactLayout=true;PublishDir=$(Stage);PathMap=$(Root)=/_/;EnableSourceControlManagerQueries=false;IncludeSourceRevisionInInformationalVersion=false" />
+    <Error Condition="!Exists('$(Stage)MesetaBurst.exe') Or !Exists('$(Stage)MesetaBurst.dll')" Text="発行結果を確認できません。" />
+    <ItemGroup>
+      <Files Include="$(Stage)**/*" Exclude="$(Stage)MesetaBurst.exe;$(Stage)**/*.pdb" />
+      <Notices Include="$(Root)licenses/*" />
+    </ItemGroup>
+    <MakeDir Directories="$(App)/data" />
+    <Copy SourceFiles="@(Files)" DestinationFiles="@(Files->'$(App)/bin/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(Notices)" DestinationFolder="$(App)/bin/licenses" />
+    <Copy SourceFiles="$(Root)LICENSE" DestinationFolder="$(App)/bin" />
+    <Copy SourceFiles="$(Stage)MesetaBurst.exe" DestinationFolder="$(App)" />
+    <Message Importance="high" Text="起動先  $(App)/MesetaBurst.exe" />
+  </Target>
+</Project>
