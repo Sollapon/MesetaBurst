@@ -24,7 +24,7 @@ internal sealed class Controller
     internal Task Finished=>finished.Task;
     // Consumed on the UI thread after Finished. Keep paths out of SupportLog.
     internal DatabasePriorException? StartupConflict { get; private set; }
-    internal static string Folder=>MeterWindow.SampleFolder??PortablePaths.Data;
+    internal static string Folder=>PortablePaths.Data;
     private readonly LargeResidualLog residualLog=new(Path.Combine(Folder,"Support"),TimeZoneInfo.Local);
     private readonly Capture capture=new();
     private SessionStore db=null!;
@@ -215,11 +215,6 @@ internal sealed class Controller
     {
         try
         {
-            if(SupportLog.Disabled){
-                // Screenshot samples never open a real database or connect to the game.
-                while(!done)queue.Take()();
-                return;
-            }
             var init=Stopwatch.StartNew();
             SupportLog.Rotate(lastRotation=DateTime.Today);
             using var store=new SessionStore(Path.Combine(Folder,"sessions.sqlite3"));db=store;
@@ -237,7 +232,7 @@ internal sealed class Controller
                 if(op==null&&(session==null||firstRendered)&&queue.Count==0&&Prefetch.TryTake(out var marker))
                     SupportLog.Add(marker!);
                 long now=Now();
-                if(MeterWindow.SampleFolder==null&&now>=captureDue){captureDue=now+200_000_000;capture.Poll(now,stop==null?session:null,Timestamp);}
+                if(now>=captureDue){captureDue=now+200_000_000;capture.Poll(now,stop==null?session:null,Timestamp);}
                 if(session!=null&&finalSave.Body==null&&!retry)reward?.Poll(now);
                 if(session!=null&&finalSave.Body==null&&!retry&&now>=logDue){logDue=now+500_000_000;PollLog();}
                 if(session!=null && stop is long end && now-end>=3_000_000_000)
@@ -260,7 +255,6 @@ internal sealed class Controller
                     finalSave=new();
                     snapshot=body;session=null;log=null;stop=null;saving="保存済み";history(db.History());Publish();done=close;continue;
                 }
-                if(MeterWindow.SampleFolder!=null)continue;
                 if(now<renderDue)continue;
                 renderDue=now+500_000_000;
                 if(DateTime.Today!=lastRotation)SupportLog.Rotate(lastRotation=DateTime.Today);

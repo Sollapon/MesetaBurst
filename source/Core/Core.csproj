@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><Version>0.9.0.0</Version>
+  <PropertyGroup><Version>0.9.0.1</Version>
     <Copyright>Copyright © 2026 ねむりねこ</Copyright><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup>
 </Project>

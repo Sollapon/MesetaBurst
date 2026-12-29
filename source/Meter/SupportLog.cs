@@ -9,7 +9,6 @@ internal static class SupportLog
     static string Folder=>Path.Combine(Controller.Folder,"Support");
     static DateTime? lastDay;
     static readonly object writeLock=new();
-    internal static bool Disabled {get;set;}
     internal static DateTime? Day(string path,DateTime today,string? first=null){
         string stem=Path.GetFileNameWithoutExtension(path);
         if(DateTime.TryParseExact(stem,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var day) && day.Year<=today.Year+500)return day;
@@ -20,7 +19,6 @@ internal static class SupportLog
         return null;
     }
     internal static void Rotate(DateTime today){
-        if(Disabled)return;
         lock(writeLock){
             LargeResidualLog.Rotate(Folder,today);
             lastDay=today;
@@ -28,7 +26,6 @@ internal static class SupportLog
     }
     internal static void Add(string message)=>AddAt(message,DateTime.Now);
     internal static void AddAt(string message,DateTime local){
-        if(Disabled)return;
         try{
             var safe=DiagnosticPaths.Clean(message.Replace('\n',' ').Replace('\r',' '));
             lock(writeLock){

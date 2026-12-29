@@ -75,7 +75,7 @@ internal sealed partial class MeterWindow:Window
     }
     static void Label(Panel p,string t){var l=Text();l.Foreground=ProductUi.LabelBrush;l.Text=t;p.Children.Add(l);}
     void Save(StartAudit? audit=null){
-        if(restoring||deleting||restart||ScreenshotFolder!=null)return;
+        if(restoring||deleting||restart)return;
         void Persist()=>Meseta.Storage.SessionStore.Atomic(SettingsPath,JsonSerializer.SerializeToUtf8Bytes(prefs));
         try{if(audit==null)Persist();else audit.Time("settings",()=>{Persist();return true;});}
         catch(Exception e) when(e is IOException or UnauthorizedAccessException){Dialogs.Show(this,e.Message);}
@@ -96,7 +96,7 @@ internal sealed partial class MeterWindow:Window
         ProductUi.Theme(this);Icon=ProductUi.Icon("app").Source;Title="MesetaBurst "+typeof(MeterWindow).Assembly.GetName().Version?.ToString(3)+" β";Width=Math.Min(744,SystemParameters.WorkArea.Width);Height=Math.Min(994,SystemParameters.WorkArea.Height);MinWidth=570;MinHeight=420;Background=Brush("#1E2329");
         prefs=loaded;
         if(prefs.Rows==0){prefs.HistoryVisible=false;prefs.Rows=2;}
-        ctl=new(v=>Dispatcher.InvokeAsync(()=>{if(ScreenshotFolder==null){
+        ctl=new(v=>Dispatcher.InvokeAsync(()=>{
             if(v.First is not {} a){Update(v);return;}
             var ui=a.Mark("ui.begin",since:v.Queued);
             try{Update(v);}catch(Exception ex){a.Mark("ui.failed",ex.GetType().Name,ui);throw;}
@@ -107,7 +107,7 @@ internal sealed partial class MeterWindow:Window
                 ctl?.FirstRendered();
             }
             CompositionTarget.Rendering+=Drawing;
-        }}),rows=>Dispatcher.InvokeAsync(()=>{if(ScreenshotFolder==null)Load(rows);}),msg=>Dispatcher.InvokeAsync(()=>{closing=false;if(restoring && ctl?.RecoveryBlocked!=true){restoring=false;IsEnabled=true;}measure.IsEnabled=view?.Active==true||view?.GameConnected==true;SupportLog.Add(msg);Dialogs.Show(this,msg);}));
+        }),rows=>Dispatcher.InvokeAsync(()=>Load(rows)),msg=>Dispatcher.InvokeAsync(()=>{closing=false;if(restoring && ctl?.RecoveryBlocked!=true){restoring=false;IsEnabled=true;}measure.IsEnabled=view?.Active==true||view?.GameConnected==true;SupportLog.Add(msg);Dialogs.Show(this,msg);}));
         WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=40,GlassFrameThickness=new Thickness(0),ResizeBorderThickness=new Thickness(6),CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false});
         var root=new DockPanel();Content=root;
         var bar=new DockPanel{Height=38,Background=Brush("#181D22"),LastChildFill=true};DockPanel.SetDock(bar,Dock.Top);root.Children.Add(bar);
@@ -142,7 +142,7 @@ internal sealed partial class MeterWindow:Window
         overlay.DragMoved+=(x,y)=>NativeWindow.MoveOverlay(overlay.Handle,left+x,top+y);
         overlay.DragFinished+=()=>{overlay.RecoverPosition();prefs.Left=overlay.Left;prefs.Top=overlay.Top;Save();};
         Loaded+=(_,_)=>{overlay.InitializeHandle();ready=true;RefreshOverlay();RecoverPosition();
-            if(ScreenshotFolder==null)AutomaticBackup();else Dispatcher.InvokeAsync(async()=>await CaptureScreens());
+            AutomaticBackup();
         };Closing+=(_,e)=>{
             ctl.Prefetch.Cancel("exit");
             if(allowed)return;
@@ -157,7 +157,7 @@ internal sealed partial class MeterWindow:Window
                 if(Dialogs.Show(this,"計測を中断して終了しますか？ 未回収の遅延ログが失われる場合があります。","MesetaBurst",MessageBoxButton.OKCancel)!=MessageBoxResult.OK){StartAudit.Exit(exitAttempt,"exit.declined");return;}
             }
             StartAudit.Exit(exitAttempt,"exit.accepted");
-            if(!restart&&ScreenshotFolder==null){_=SettingsBytes();Save();}
+            if(!restart){_=SettingsBytes();Save();}
             closing=true;StopMeasurement(true);
         };
         StateChanged+=(_,_)=>{if(WindowState!=WindowState.Minimized&&view is {} latest){view=null;Update(latest);}};
@@ -176,7 +176,6 @@ internal sealed partial class MeterWindow:Window
         });
     }
     internal void AfterRender(long builtMs){
-        if(ScreenshotFolder!=null)return;
         ctl.Prefetch.Rendered(builtMs,Program.Startup.ElapsedTicks);
         void CheckReady(){
             if(!IsLoaded||closing||allowed||Dispatcher.HasShutdownStarted)return;
@@ -389,7 +388,7 @@ internal sealed partial class MeterWindow:Window
         resetActions.Children.Add(ActionButton("表示項目を既定値に戻す",()=>{prefs.DefaultItems();RefreshEyes();Save();}));
         SettingRow(ov,"配置と表示項目",resetActions,"個別表示と件数は計測タブで変更");
         var data=SettingCard(p,"データ管理");
-        SettingRow(data,"保存先",ActionButton("フォルダーを開く",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Controller.Folder){UseShellExecute=true})),ScreenshotFolder==null?Controller.Folder:@".\data");
+        SettingRow(data,"保存先",ActionButton("フォルダーを開く",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Controller.Folder){UseShellExecute=true})),Controller.Folder);
         Divider(data);DataControls(data);
         var support=SettingCard(p,"サポート");var version=Hint($"MesetaBurst {typeof(MeterWindow).Assembly.GetName().Version?.ToString(4)}　Copyright © 2026 ねむりねこ");HeaderAction(support,version);
         SettingRow(support,"診断情報",ActionButton("診断情報を出力",ExportSupport),"計測開始・終了、接続・認識状態とエラー　直近7日　自動送信なし");
@@ -404,7 +403,8 @@ internal sealed partial class MeterWindow:Window
                 Dialogs.Show(this,"公式サイトを開けませんでした。既定のブラウザーの設定を確認してください。");
             }
         });
-        website.Background=Brushes.Transparent;website.BorderThickness=new Thickness(0);website.Padding=new Thickness(0,6,0,0);website.Foreground=Brush("#B7CDE1");support.Children.Add(website);
+        website.Background=Brushes.Transparent;website.BorderThickness=new Thickness(0);website.Padding=new Thickness(0,6,0,0);
+        StyleOfficialSite(website);support.Children.Add(website);
         var danger=SettingCard(p,"初期化・削除");
         var lastFrame=(Border)danger.Parent;
         lastFrame.Name="SettingsLastCard";
@@ -412,6 +412,23 @@ internal sealed partial class MeterWindow:Window
         SettingRow(danger,"設定を既定値へ戻す",ActionButton("全設定を初期化",ResetPreferences),"保存履歴と追加エリア・ランクは保持されます");
         Divider(danger);var delete=ActionButton("全履歴削除",()=>Delete(true));delete.SetResourceReference(StyleProperty,"DangerButton");
         SettingRow(danger,"保存セッションをすべて削除",delete,"設定は保持されます。削除前に履歴をバックアップします。",true);
+    }
+    static void StyleOfficialSite(Button link){
+        var normal=Brush("#B7CDE1");
+        var hover=Brush("#E5EDF5");
+        var label=new TextBlock{Text=(string)link.Content,Foreground=normal,IsHitTestVisible=false};
+        System.Windows.Automation.AutomationProperties.SetName(link,label.Text);
+        link.Content=label;
+        // Listen on the button so the transparent padding is part of the link.
+        void Refresh(){
+            bool active=link.IsEnabled && link.IsMouseOver;
+            label.Foreground=active?hover:normal;
+            label.TextDecorations=active?TextDecorations.Underline:null;
+            link.Cursor=active?System.Windows.Input.Cursors.Hand:null;
+        }
+        link.MouseEnter+=(_,_)=>Refresh();
+        link.MouseLeave+=(_,_)=>Refresh();
+        link.IsEnabledChanged+=(_,_)=>Refresh();
     }
     static TextBlock Hint(string message){
         return new TextBlock{Text=message,ToolTip=message,FontSize=11,Foreground=Brush("#8294A8"),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
@@ -428,25 +445,13 @@ internal sealed partial class MeterWindow:Window
 internal static class Program
 {
     internal static readonly System.Diagnostics.Stopwatch Startup=new();
-    [STAThread]public static void Main(string[] args){Startup.Start();
-        if(args is ["--website-screenshots",..]){
-            MessageBox.Show("サイト用画面採取には撮影専用の内部版が必要です。","MesetaBurst");
-            Environment.ExitCode=2;
-            return;
-        }
+    [STAThread]public static void Main(){Startup.Start();
         using var instance=SingleInstance.Enter();if(instance==null)return;try{
-        if(args is ["--screenshots",var folder]){
-            var allowed=Path.Combine(PortablePaths.Data,"screenshots");
-            if(!Path.GetFullPath(folder).Equals(Path.GetFullPath(allowed),StringComparison.OrdinalIgnoreCase))
-                throw new IOException("画面採取は data\\screenshots 内のみ利用できます。");
-            var target=Path.Combine(allowed,DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+"_"+Guid.NewGuid().ToString("N"));
-            MeterWindow.SampleFolder=MeterWindow.ScreenshotFolder=Meseta.Storage.ManagedFiles.EnsureDirectory(target);
-            SupportLog.Disabled=true;
-        }else Meseta.Storage.ManagedFiles.Probe(Controller.Folder);
+        Meseta.Storage.ManagedFiles.Probe(Controller.Folder);
     }catch(Exception e){Dialogs.Show(SafeLaunch.WriteFailure(e,Controller.Folder,"保存先の書込み確認")??
         ("保存先に書き込めません。書き込み可能なフォルダーで起動してください。\n"+Controller.Folder+"\n"+e.Message));return;}
     var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};HoverTips.Install(app);
-    var initial=MeterWindow.SampleFolder==null?SafeLaunch.Prepare():new Preferences();if(initial==null){app.Shutdown();return;}
+    var initial=SafeLaunch.Prepare();if(initial==null){app.Shutdown();return;}
     var main=new MeterWindow(initial);app.MainWindow=main;app.ShutdownMode=ShutdownMode.OnMainWindowClose;long built=Startup.ElapsedMilliseconds;
     void FirstRender(object? sender,EventArgs args){
         main.ContentRendered-=FirstRender;

@@ -13,7 +13,7 @@
     <Product>MesetaBurst</Product><Description>メセタバースト (MB)</Description>
     <AssemblyName>MesetaBurst</AssemblyName>
     <ApplicationIcon>Icons/app.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.9.0.0</Version>
+    <Version>0.9.0.1</Version>
     <Copyright>Copyright © 2026 ねむりねこ</Copyright>
     <DebugType>embedded</DebugType>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
